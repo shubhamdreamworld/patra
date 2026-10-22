@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Patra (पत्र): a sheet with a folded corner, text lines and a scan line across it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M38,30h22l12,12v34a2,2 0,0 1,-2 2h-32a2,2 0,0 1,-2 -2v-44a2,2 0,0 1,2 -2z" />
+    <path android:fillColor="#FFB8EDE5" android:pathData="M60,30l12,12h-10a2,2 0,0 1,-2 -2z" />
+    <path android:fillColor="#FF0B6F6A" android:pathData="M42,48h22v3h-22z M42,55h26v3h-26z M42,62h18v3h-18z M42,69h24v3h-24z" />
+    <path android:fillColor="#FFFFD166" android:pathData="M30,58h48v3h-48z" />
+</vector>
