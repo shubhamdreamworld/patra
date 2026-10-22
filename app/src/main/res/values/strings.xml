@@ -166,6 +166,7 @@
     <string name="saved_n_to_downloads">Saved %1$d files to Downloads/Patra</string>
     <string name="saved">Saved</string>
     <string name="open">Open</string>
+    <string name="open_with">Open with</string>
     <string name="share_with">Share with</string>
     <string name="no_app">No app on this phone can open that.</string>
     <string name="error_generic">Something went wrong. %1$s</string>

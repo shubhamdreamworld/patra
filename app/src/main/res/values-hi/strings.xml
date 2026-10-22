@@ -152,6 +152,7 @@
     <string name="saved_n_to_downloads">%1$d फ़ाइलें Downloads/Patra में सेव हुईं</string>
     <string name="saved">सेव हुआ</string>
     <string name="open">खोलें</string>
+    <string name="open_with">इससे खोलें</string>
     <string name="share_with">इससे भेजें</string>
     <string name="wrong_password">ग़लत पासवर्ड</string>
 

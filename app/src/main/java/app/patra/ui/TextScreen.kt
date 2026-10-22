@@ -14,17 +14,18 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.TextSnippet
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.TextSnippet
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -89,7 +90,7 @@ fun TextScreen(vm: AppViewModel, snack: SnackbarHostState, id: String, vault: Bo
             )
         },
         bottomBar = {
-            if (all.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (all.isNotEmpty()) Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(onClick = { copy(context, all, sensitive = vault); vm.say(R.string.copied) }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
                     Icon(Icons.Default.ContentCopy, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.copy_all))
                 }
@@ -112,7 +113,7 @@ fun TextScreen(vm: AppViewModel, snack: SnackbarHostState, id: String, vault: Bo
             }
             when {
                 d == null -> {}
-                all.isEmpty() && running == null -> EmptyState(Icons.Default.TextSnippet,
+                all.isEmpty() && running == null -> EmptyState(Icons.AutoMirrored.Filled.TextSnippet,
                     stringResource(if (d.ocr == OcrState.Done) R.string.no_text_found else R.string.text_not_read),
                     stringResource(R.string.text_body)) {
                     Button(onClick = { vm.readText(id, vault) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.read_text)) }

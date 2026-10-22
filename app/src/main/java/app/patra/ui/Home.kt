@@ -30,6 +30,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ViewList
+import androidx.compose.material.icons.automirrored.filled.MergeType
+import androidx.compose.material.icons.automirrored.filled.TextSnippet
 import androidx.compose.material.icons.automirrored.filled.CallSplit
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Badge
@@ -45,14 +48,11 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.MergeType
 import androidx.compose.material.icons.filled.Password
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.TextSnippet
 import androidx.compose.material.icons.filled.ViewAgenda
-import androidx.compose.material.icons.filled.ViewList
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Handyman
 import androidx.compose.material.icons.outlined.Lock
@@ -194,7 +194,7 @@ private fun DocumentsTab(vm: AppViewModel, actions: Actions, selection: MutableL
                 title = { Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall) },
                 actions = {
                     IconButton(onClick = { vm.updateSettings { it.copy(grid = !it.grid) } }) {
-                        Icon(if (settings.grid) Icons.Default.ViewList else Icons.Default.GridView,
+                        Icon(if (settings.grid) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
                             contentDescription = stringResource(if (settings.grid) R.string.view_list else R.string.view_grid))
                     }
                     Box {
@@ -219,7 +219,7 @@ private fun DocumentsTab(vm: AppViewModel, actions: Actions, selection: MutableL
                 title = { Text(stringResource(R.string.n_selected, selection.size)) },
                 actions = {
                     if (selection.size >= 2) IconButton(onClick = { vm.merge(selection.toList()); selection.clear() }) {
-                        Icon(Icons.Default.MergeType, contentDescription = stringResource(R.string.merge))
+                        Icon(Icons.AutoMirrored.Filled.MergeType, contentDescription = stringResource(R.string.merge))
                     }
                     IconButton(onClick = { vm.toVault(selection.toList()); selection.clear() }) {
                         Icon(Icons.Default.Lock, contentDescription = stringResource(R.string.move_to_vault))
@@ -395,8 +395,8 @@ private fun ToolsTab(vm: AppViewModel, actions: Actions, pick: (PickPurpose) -> 
     val tools = listOf(
         Tool(Icons.Default.DocumentScanner, R.string.tool_scan, R.string.tool_scan_body) { actions.scan(DocKind.Scan, null, false) },
         Tool(Icons.Default.Badge, R.string.id_card, R.string.tool_id_body) { actions.scan(DocKind.IdCard, null, false) },
-        Tool(Icons.Default.TextSnippet, R.string.tool_ocr, R.string.tool_ocr_body) { vm.textNext = true; actions.scan(DocKind.Scan, null, false) },
-        Tool(Icons.Default.MergeType, R.string.merge, R.string.tool_merge_body) { pick(PickPurpose.Merge) },
+        Tool(Icons.AutoMirrored.Filled.TextSnippet, R.string.tool_ocr, R.string.tool_ocr_body) { vm.textNext = true; actions.scan(DocKind.Scan, null, false) },
+        Tool(Icons.AutoMirrored.Filled.MergeType, R.string.merge, R.string.tool_merge_body) { pick(PickPurpose.Merge) },
         Tool(Icons.AutoMirrored.Filled.CallSplit, R.string.split, R.string.tool_split_body) { pick(PickPurpose.Split) },
         Tool(Icons.Default.Compress, R.string.compress, R.string.tool_compress_body) { pick(PickPurpose.Compress) },
         Tool(Icons.Default.Password, R.string.protect, R.string.tool_protect_body) { pick(PickPurpose.Protect) },
@@ -409,7 +409,7 @@ private fun ToolsTab(vm: AppViewModel, actions: Actions, pick: (PickPurpose) -> 
         TopAppBar(title = { Text(stringResource(R.string.tab_tools), style = MaterialTheme.typography.headlineSmall) },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background))
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(160.dp),
+            columns = GridCells.Adaptive(148.dp),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

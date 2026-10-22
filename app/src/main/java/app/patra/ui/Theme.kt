@@ -35,6 +35,7 @@ private val Dark = darkColorScheme(
     surfaceContainerLowest = Color(0xFF070A0C), surfaceContainerLow = Color(0xFF10151A), surfaceContainer = Color(0xFF141A20),
     surfaceContainerHigh = Color(0xFF1A2129), surfaceContainerHighest = Color(0xFF222A33),
     outline = Color(0xFF3A4651), outlineVariant = Color(0xFF232C35), error = Color(0xFFFF6B7A), onError = Color(0xFF3A0008),
+    inversePrimary = Lagoon.AccentLight, inverseSurface = Color(0xFFE6EBED), inverseOnSurface = Color(0xFF151C1F),
 )
 
 private val Light = lightColorScheme(
@@ -46,6 +47,7 @@ private val Light = lightColorScheme(
     surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF0F4F5), surfaceContainer = Color(0xFFEAEFF1),
     surfaceContainerHigh = Color(0xFFE3E9EB), surfaceContainerHighest = Color(0xFFDCE3E6),
     outline = Color(0xFFB7C3C8), outlineVariant = Color(0xFFDCE3E6), error = Color(0xFFBA1A1A),
+    inversePrimary = Lagoon.AccentDark, inverseSurface = Color(0xFF253036), inverseOnSurface = Color(0xFFEAF0F2),
 )
 
 private val Type = Typography().run {

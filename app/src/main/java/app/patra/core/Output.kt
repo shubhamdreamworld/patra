@@ -61,8 +61,13 @@ object Output {
         return Intent.createChooser(send, title).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 
-    fun viewIntent(uri: Uri, mime: String): Intent =
-        Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    /** Opens a saved file in another app (never Patra itself, which would import it again). */
+    fun viewIntent(context: Context, uri: Uri, mime: String, title: String): Intent {
+        val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        return Intent.createChooser(view, title)
+            .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(android.content.ComponentName(context, app.patra.MainActivity::class.java)))
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
 
     /** A name that is safe as a file name. */
     fun safeName(name: String): String = name.replace(Regex("[\\\\/:*?\"<>|\\n\\r\\t]"), "_").trim().take(80).ifEmpty { "Patra" }

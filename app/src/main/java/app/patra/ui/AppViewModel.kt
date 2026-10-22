@@ -401,9 +401,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 ExportTarget.Share -> launch(Output.shareIntent(uris, format.mime, ctx.getString(R.string.share_with)))
                 ExportTarget.Downloads -> _messages.tryEmit(Message(
                     if (uris.size == 1) ctx.getString(R.string.saved_to_downloads) else ctx.getString(R.string.saved_n_to_downloads, uris.size),
-                    ctx.getString(R.string.open), action = { launch(Output.viewIntent(uris[0], format.mime)) }))
+                    ctx.getString(R.string.open), action = { launch(Output.viewIntent(ctx, uris[0], format.mime, ctx.getString(R.string.open_with))) }))
                 ExportTarget.Picked -> _messages.tryEmit(Message(ctx.getString(R.string.saved), ctx.getString(R.string.open),
-                    action = { launch(Output.viewIntent(uris[0], format.mime)) }))
+                    action = { launch(Output.viewIntent(ctx, uris[0], format.mime, ctx.getString(R.string.open_with))) }))
             }
         }
     }

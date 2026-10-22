@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -91,7 +92,7 @@ fun SignaturePadScreen(vm: AppViewModel) {
             )
         },
         bottomBar = {
-            Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(onClick = { strokes.clear() }, modifier = Modifier.weight(1f).heightIn(min = 52.dp), enabled = strokes.isNotEmpty()) {
                     Text(stringResource(R.string.clear))
                 }
@@ -185,7 +186,7 @@ fun SignScreen(vm: AppViewModel, snack: SnackbarHostState, id: String, vault: Bo
             )
         },
         bottomBar = {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { page-- }, enabled = page > 0) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.prev_page)) }
                     Text(stringResource(R.string.page_n_of, page + 1, d.pages.size), modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelLarge,

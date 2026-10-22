@@ -25,6 +25,7 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     // ML Kit's text recognition ships native code for every CPU: one small APK per CPU for
@@ -74,6 +75,8 @@ android {
             "!UniCNS-*:!UniGB-*:!UniJIS-*:!UniKS-*:!Adobe-*:!83pv-*:!90ms*:!90pv-*:!Add-*:!Ext-*:!CNS-*:!ETen*:!GB*:!HKscs-*:!KSC*:!B5pc-*:!EUC-*"
     }
     packaging {
+        // Compress the OCR engine's native library inside the APK (smaller download).
+        jniLibs { useLegacyPackaging = true }
         resources {
             // Bouncy Castle's post-quantum tables (~8 MB) come with PdfBox-Android but are never used.
             excludes += listOf(
@@ -105,4 +108,6 @@ dependencies {
     implementation(libs.mlkit.text.latin)
     implementation(libs.mlkit.text.devanagari)
     implementation(libs.pdfbox.android)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
 }

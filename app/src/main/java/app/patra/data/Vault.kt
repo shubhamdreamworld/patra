@@ -24,8 +24,8 @@ import javax.crypto.spec.SecretKeySpec
  * pattern / password). So the vault opens only after a successful unlock, and the vault key is
  * kept in memory only while it is open; locking (or leaving the app) forgets it.
  */
-class Vault(context: Context) {
-    private val dir = File(context.filesDir, "vault").apply { mkdirs() }
+class Vault(context: Context, dirName: String = "vault") {
+    private val dir = File(context.filesDir, dirName).apply { mkdirs() }
     private val wrapped = File(dir, "key.bin")
     private var key: SecretKey? = null
     private val _open = MutableStateFlow(false)
@@ -83,6 +83,13 @@ class Vault(context: Context) {
         }
         key = SecretKeySpec(raw, "AES")
         raw.fill(0)
+        _open.value = true
+    }
+
+    /** Tests only: opens with a given key, without the Keystore (no screen lock needed). */
+    @androidx.annotation.VisibleForTesting
+    internal fun openWithKeyForTest(raw: ByteArray) {
+        key = SecretKeySpec(raw, "AES")
         _open.value = true
     }
 

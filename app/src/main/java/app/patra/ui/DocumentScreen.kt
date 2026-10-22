@@ -23,6 +23,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.TextSnippet
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.CallSplit
 import androidx.compose.material.icons.filled.AddAPhoto
@@ -36,7 +37,6 @@ import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Password
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.TextSnippet
 import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Button
@@ -163,7 +163,7 @@ fun DocumentScreen(vm: AppViewModel, actions: Actions, snack: SnackbarHostState,
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     BarAction(Icons.Default.Download, R.string.save) { protect = false; export = true }
                     BarAction(Icons.Default.Share, R.string.share) { protect = false; export = true }
-                    BarAction(Icons.Default.TextSnippet, R.string.text) { vm.open(Route.Text(d.id, vault)) }
+                    BarAction(Icons.AutoMirrored.Filled.TextSnippet, R.string.text) { vm.open(Route.Text(d.id, vault)) }
                     BarAction(Icons.Default.ViewModule, R.string.pages) { vm.open(Route.Pages(d.id, vault)) }
                     BarAction(Icons.Default.Draw, R.string.sign) {
                         vm.openSign(d.id, vault, pager.currentPage)
@@ -172,7 +172,7 @@ fun DocumentScreen(vm: AppViewModel, actions: Actions, snack: SnackbarHostState,
             }
         },
     ) { pad ->
-        Box(Modifier.padding(pad).fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerLowest)) {
+        Box(Modifier.padding(pad).fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
             if (d.pages.isEmpty()) {
                 EmptyState(Icons.Default.AddAPhoto, stringResource(R.string.no_pages), stringResource(R.string.no_pages_body))
             } else {
