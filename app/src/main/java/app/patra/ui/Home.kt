@@ -243,7 +243,7 @@ private fun DocumentsTab(vm: AppViewModel, actions: Actions, selection: MutableL
                 }
             }
             docs.isEmpty() -> EmptyState(Icons.Default.Search, stringResource(R.string.no_results), stringResource(R.string.no_results_body, query))
-            else -> DocGrid(vm.store(false), docs, settings.grid, selection.toSet(), progress, textMatch = { vm.textMatch(it) },
+            else -> DocGrid(vm.store(false), docs, settings.grid, selection.toSet(), progress, foundInText = remember(docs, query) { docs.filter { d -> vm.textMatch(d.id) && !d.name.contains(query.trim(), ignoreCase = true) }.map { it.id }.toSet() },
                 onClick = { d ->
                     if (selection.isNotEmpty()) { if (d.id in selection) selection.remove(d.id) else selection.add(d.id) }
                     else vm.open(Route.Document(d.id, false))
@@ -304,7 +304,7 @@ fun sortLabel(s: SortOrder) = when (s) {
 @Composable
 fun DocGrid(
     store: DocStore, docs: List<Doc>, grid: Boolean, selected: Set<String>, progress: Map<String, Pair<Int, Int>>,
-    textMatch: (String) -> Boolean, onClick: (Doc) -> Unit, onLongClick: (Doc) -> Unit,
+    foundInText: Set<String>, onClick: (Doc) -> Unit, onLongClick: (Doc) -> Unit,
 ) {
     LazyVerticalGrid(
         columns = if (grid) GridCells.Adaptive(152.dp) else GridCells.Fixed(1),
@@ -318,7 +318,7 @@ fun DocGrid(
             val p = progress[d.id]
             val status = when {
                 p != null -> if (p.second > 0) stringResource(R.string.reading_text_n, p.first, p.second) else stringResource(R.string.reading_text)
-                textMatch(d.id) -> stringResource(R.string.found_in_text)
+                d.id in foundInText -> stringResource(R.string.found_in_text)
                 else -> null
             }
             val desc = listOfNotNull(d.name, pages, AppViewModel.sizeText(d.bytes), status).joinToString(", ")
@@ -473,7 +473,7 @@ private fun VaultTab(vm: AppViewModel, actions: Actions, addFromLibrary: () -> U
                 }
             }
             if (docs.isEmpty()) EmptyState(Icons.Outlined.Lock, stringResource(R.string.vault_empty_title), stringResource(R.string.vault_empty_body))
-            else DocGrid(vm.store(true), docs, true, emptySet(), progress, textMatch = { false },
+            else DocGrid(vm.store(true), docs, true, emptySet(), progress, foundInText = emptySet(),
                 onClick = { vm.open(Route.Document(it.id, true)) }, onLongClick = { vm.open(Route.Document(it.id, true)) })
         }
     }

@@ -45,7 +45,7 @@ class MainActivity : FragmentActivity() {
         }
         if (uris.isEmpty()) return
         val type = intent.type ?: contentResolver.getType(uris[0]) ?: ""
-        if (type == "application/pdf") uris.forEach { vm.importPdf(it) } else vm.importImages(uris)
+        if (type == "application/pdf") vm.importPdfs(uris) else vm.importImages(uris)
     }
 
     @Suppress("DEPRECATION")

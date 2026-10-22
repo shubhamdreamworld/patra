@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.PickVisualMediaRequest
@@ -24,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import app.patra.MainActivity
 import app.patra.R
 import app.patra.data.DocKind
@@ -65,7 +67,7 @@ fun PatraRoot(vm: AppViewModel, activity: MainActivity) {
         if (uris.isNotEmpty()) vm.importImages(uris)
     }
     val pdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris: List<Uri> ->
-        uris.forEach { vm.importPdf(it) }
+        if (uris.isNotEmpty()) vm.importPdfs(uris)
     }
     val saveAsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
         if (uri != null) vm.export(pendingSave.id, pendingSave.vault, ExportFormat.Pdf, ExportTarget.Picked, pendingSave.text, pendingSave.password, uri)
@@ -124,6 +126,12 @@ fun PatraRoot(vm: AppViewModel, activity: MainActivity) {
 
     BackHandler(enabled = vm.stack.size > 1) { vm.back() }
 
+    val dark = isDark(settings.theme)
+    LaunchedEffect(dark) {
+        val t = android.graphics.Color.TRANSPARENT
+        val style = if (dark) androidx.activity.SystemBarStyle.dark(t) else androidx.activity.SystemBarStyle.light(t, t)
+        activity.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+    }
     PatraTheme(settings.theme) {
         Box(Modifier.fillMaxSize()) {
             AnimatedContent(targetState = route, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "route") { r ->
@@ -137,6 +145,15 @@ fun PatraRoot(vm: AppViewModel, activity: MainActivity) {
                     Route.Settings -> SettingsScreen(vm)
                     Route.About -> AboutScreen(vm)
                 }
+            }
+            val pwFor by vm.pdfPasswordFor.collectAsState()
+            pwFor?.let { uri ->
+                TextInputDialog(
+                    title = stringResource(R.string.pdf_locked_title), initial = "", confirm = stringResource(R.string.open),
+                    password = true, label = stringResource(R.string.password),
+                    onDismiss = { vm.pdfPasswordFor.value = null },
+                    onConfirm = { pw -> vm.pdfPasswordFor.value = null; vm.importPdf(uri, pw) },
+                )
             }
             val busy by vm.busy.collectAsState()
             busy?.let { (text, p) -> BusyVeil(text, p) }

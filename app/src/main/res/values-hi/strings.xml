@@ -155,6 +155,8 @@
     <string name="open_with">इससे खोलें</string>
     <string name="share_with">इससे भेजें</string>
     <string name="wrong_password">ग़लत पासवर्ड</string>
+    <string name="pdf_locked_title">यह PDF बंद है। जोड़ने के लिए इसका पासवर्ड डालें।</string>
+    <string name="imported_n">%1$d दस्तावेज़ जोड़े गए</string>
 
     <string name="close">बंद करें</string>
     <string name="select_all">सब चुनें</string>

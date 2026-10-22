@@ -228,7 +228,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** A PDF to import that turned out to need its password. */
     val pdfPasswordFor = MutableStateFlow<Uri?>(null)
 
+    /** PDFs from the phone, one after another. Locked ones ask for their password afterwards. */
+    fun importPdfs(uris: List<Uri>) = viewModelScope.launch {
+        val made = uris.mapNotNull { importOne(it, null) }
+        if (made.size == 1) open(Route.Document(made[0], false))
+        else if (made.size > 1) say(R.string.imported_n, made.size)
+    }
+
     fun importPdf(uri: Uri, password: String? = null) = viewModelScope.launch {
+        importOne(uri, password)?.let { open(Route.Document(it, false)) }
+    }
+
+    private suspend fun importOne(uri: Uri, password: String?): String? {
         busy.value = ctx.getString(R.string.importing) to 0f
         try {
             val name = displayName(uri)?.removeSuffix(".pdf")?.removeSuffix(".PDF") ?: Docs.newName(ctx, DocKind.Import)
@@ -236,7 +247,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 Docs.importPdf(ctx, lib, uri, name, password) { i, n -> busy.value = ctx.getString(R.string.importing_page, i, n) to i / n.toFloat() }
             }
             afterNewPages(doc, false)
-            open(Route.Document(doc.id, false))
+            return doc.id
         } catch (e: PdfPasswordNeeded) {
             if (password != null) say(R.string.wrong_password)
             pdfPasswordFor.value = uri
@@ -244,6 +255,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             android.util.Log.w("Patra", "import failed", e)
             say(R.string.error_generic, e.message ?: "")
         } finally { busy.value = null; Services.changed() }
+        return null
     }
 
     private fun displayName(uri: Uri): String? = runCatching {

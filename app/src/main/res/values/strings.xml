@@ -171,6 +171,8 @@
     <string name="no_app">No app on this phone can open that.</string>
     <string name="error_generic">Something went wrong. %1$s</string>
     <string name="wrong_password">Wrong password</string>
+    <string name="pdf_locked_title">This PDF is locked. Enter its password to import it.</string>
+    <string name="imported_n">Imported %1$d documents</string>
     <string name="show_password">Show password</string>
     <string name="hide_password">Hide password</string>
     <string name="scanner_unavailable">The scanner isn\'t ready. It needs Google Play services; the first time, Play services may need a moment (and internet) to fetch it.</string>
