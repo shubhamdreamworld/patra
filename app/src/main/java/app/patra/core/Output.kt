@@ -52,13 +52,14 @@ object Output {
     /** Shared copies are temporary: removed the next time the app starts. */
     fun clearShared(context: Context) { shareDir(context).listFiles()?.forEach { it.deleteRecursively() } }
 
-    fun shareIntent(uris: List<Uri>, mime: String, title: String): Intent {
+    fun shareIntent(context: Context, uris: List<Uri>, mime: String, title: String): Intent {
         val send = if (uris.size == 1) Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris[0])
         else Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
         send.type = mime
         send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         send.clipData = android.content.ClipData.newRawUri(null, uris[0]).apply { uris.drop(1).forEach { addItem(android.content.ClipData.Item(it)) } }
         return Intent.createChooser(send, title).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(android.content.ComponentName(context, app.patra.MainActivity::class.java)))
     }
 
     /** Opens a saved file in another app (never Patra itself, which would import it again). */

@@ -398,7 +398,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val uris = info.outputData.getStringArray(K_URIS).orEmpty().map(Uri::parse)
             if (uris.isEmpty()) return@launch
             when (target) {
-                ExportTarget.Share -> launch(Output.shareIntent(uris, format.mime, ctx.getString(R.string.share_with)))
+                ExportTarget.Share -> launch(Output.shareIntent(ctx, uris, format.mime, ctx.getString(R.string.share_with)))
                 ExportTarget.Downloads -> _messages.tryEmit(Message(
                     if (uris.size == 1) ctx.getString(R.string.saved_to_downloads) else ctx.getString(R.string.saved_n_to_downloads, uris.size),
                     ctx.getString(R.string.open), action = { launch(Output.viewIntent(ctx, uris[0], format.mime, ctx.getString(R.string.open_with))) }))
