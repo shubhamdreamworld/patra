@@ -133,3 +133,47 @@ class CoreTest {
         assertTrue(small.pages.all { maxOf(it.w, it.h) <= 1600 })
     }
 }
+
+/** Book pages: black-and-white pages go into the PDF as CCITT Group 4 and still look right. */
+@RunWith(AndroidJUnit4::class)
+class BookPdfTest {
+    private val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Test fun bwPageIsGroup4AndRendersBlack() {
+        val w = 800; val h = 1100
+        val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        Canvas(b).apply {
+            drawColor(Color.WHITE)
+            drawRect(100f, 100f, 400f, 300f, android.graphics.Paint().apply { color = Color.BLACK })
+        }
+        val png = java.io.ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        val out = File(ctx.cacheDir, "bw.pdf")
+        Pdfs.writer(PdfOptions("Book", fixedPage = 420f to 577f, outline = listOf(0 to "Chapter 1"), author = "A. Writer")).use { wr ->
+            wr.addPage(png, app.patra.data.PageRef("p.png", w, h, 0), null)
+            out.outputStream().use { wr.save(it) }
+        }
+        PDDocument.load(out).use { d ->
+            assertEquals(420f, d.getPage(0).mediaBox.width, 0.5f)
+            assertEquals("Chapter 1", d.documentCatalog.documentOutline.firstChild.title)
+            assertEquals("A. Writer", d.documentInformation.author)
+            val res = d.getPage(0).resources
+            val name = res.xObjectNames.first()
+            val img = res.getXObject(name) as com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject
+            assertEquals("CCITTFaxDecode", img.cosObject.getCOSName(com.tom_roush.pdfbox.cos.COSName.FILTER).name)
+            assertTrue("G4 page is small: ${out.length()}", out.length() < 20_000)
+        }
+        // Draw it with Android's renderer: the black box is black, the paper white.
+        android.graphics.pdf.PdfRenderer(android.os.ParcelFileDescriptor.open(out, android.os.ParcelFileDescriptor.MODE_READ_ONLY)).use { r ->
+            r.openPage(0).use { p ->
+                val bmp = Bitmap.createBitmap(420, 577, Bitmap.Config.ARGB_8888)
+                bmp.eraseColor(Color.WHITE)
+                p.render(bmp, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                // Page fitted: the picture is 800x1100 in a 420x577 page (scale ~0.525).
+                val inBox = bmp.getPixel((250 * 0.525).toInt(), (200 * 0.525).toInt())
+                val paper = bmp.getPixel((600 * 0.525).toInt(), (800 * 0.525).toInt())
+                assertTrue("box should be black: ${Integer.toHexString(inBox)}", Color.red(inBox) < 60)
+                assertTrue("paper should be white: ${Integer.toHexString(paper)}", Color.red(paper) > 200)
+            }
+        }
+    }
+}

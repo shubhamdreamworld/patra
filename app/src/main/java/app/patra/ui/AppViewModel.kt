@@ -56,6 +56,9 @@ sealed interface Route {
     data object SignaturePad : Route
     data object Settings : Route
     data object About : Route
+    data class Book(val id: String, val vault: Boolean) : Route
+    data class BookCapture(val id: String, val vault: Boolean, val insertBefore: String? = null, val replaceSheet: String? = null) : Route
+    data class Spine(val id: String, val vault: Boolean, val sheetId: String) : Route
 }
 
 /** A sheet a document screen opens with (from the Tools tab). */
@@ -155,6 +158,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun Route.isVault() = when (this) {
         is Route.Document -> vault; is Route.Pages -> vault; is Route.Text -> vault; is Route.Sign -> vault
+        is Route.Book -> vault; is Route.BookCapture -> vault; is Route.Spine -> vault
         else -> false
     }
 
@@ -421,6 +425,48 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun updateSettings(f: (Settings) -> Settings) = Services.prefs.update(f)
+
+    // ---- books ----
+
+    val newBookDialog = MutableStateFlow(false)
+
+    /** Opens a document: books open their page grid, everything else the page viewer. */
+    fun openDoc(d: Doc, vaulted: Boolean) = open(if (d.kind == DocKind.Book) Route.Book(d.id, vaulted) else Route.Document(d.id, vaulted))
+
+    fun newBook(title: String, author: String, layout: app.patra.data.BookLayout, mode: app.patra.core.book.ColorMode, rtl: Boolean) = viewModelScope.launch {
+        val d = withContext(Dispatchers.IO) { app.patra.core.book.Books.create(lib, title, author, layout, mode, rtl) }
+        Services.changed()
+        open(Route.Book(d.id, false))
+        open(Route.BookCapture(d.id, false))
+    }
+
+    private fun bookWork(vaulted: Boolean, id: String, process: Boolean = false, f: (app.patra.data.DocStore) -> Unit) = viewModelScope.launch {
+        try { withContext(Dispatchers.IO) { f(store(vaulted)) } }
+        catch (e: app.patra.data.VaultLockedException) { say(R.string.vault_locked_msg) }
+        catch (e: Exception) { android.util.Log.w("Patra", "book", e); say(R.string.error_generic, e.message ?: "") }
+        if (process) app.patra.work.BookWorker.enqueue(ctx, id, vaulted)
+        Services.changed()
+    }
+
+    fun bookSetPages(id: String, vaulted: Boolean, pages: List<PageRef>) = bookWork(vaulted, id) {
+        app.patra.core.book.Books.setPages(it, id, pages)
+        if (pages.any { p -> it.readOcr(id, p) == null }) OcrWorker.enqueue(ctx, id, vaulted)
+    }
+    fun bookRedo(id: String, vaulted: Boolean, sheetId: String, change: (app.patra.data.Sheet) -> app.patra.data.Sheet) =
+        bookWork(vaulted, id, process = true) { app.patra.core.book.Books.redo(it, id, sheetId, change) }
+    fun bookChapter(id: String, vaulted: Boolean, file: String, name: String?) = bookWork(vaulted, id) { app.patra.core.book.Books.setChapter(it, id, file, name) }
+    fun bookDeletePages(id: String, vaulted: Boolean, files: Set<String>) = bookWork(vaulted, id) { app.patra.core.book.Books.deletePages(it, id, files) }
+
+    /** New book settings; a new layout, colour or reading direction processes every photo again. */
+    fun bookSettings(id: String, vaulted: Boolean, old: app.patra.data.BookMeta, new: app.patra.data.BookMeta) {
+        val again = old.layout != new.layout || old.mode != new.mode || old.rtl != new.rtl
+        bookWork(vaulted, id, process = again) { s ->
+            app.patra.core.book.Books.setSettings(s, id) { m ->
+                val n = m.copy(title = new.title, author = new.author, layout = new.layout, mode = new.mode, rtl = new.rtl)
+                if (again) n.copy(sheets = n.sheets.map { it.copy(state = app.patra.data.SheetState.Waiting, spread = null, mode = null) }) else n
+            }
+        }
+    }
 
     companion object {
         fun sizeText(bytes: Long): String = when {

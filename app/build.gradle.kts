@@ -108,6 +108,19 @@ dependencies {
     implementation(libs.mlkit.text.latin)
     implementation(libs.mlkit.text.devanagari)
     implementation(libs.pdfbox.android)
+    implementation(libs.androidx.camera.core)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
+    testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
+}
+
+tasks.withType<Test>().configureEach {
+    // Book pipeline test photo (optional): -Ppatra.book=... -Ppatra.out=...
+    project.findProperty("patra.book")?.let { systemProperty("patra.book", it) }
+    project.findProperty("patra.out")?.let { systemProperty("patra.out", it) }
+    maxHeapSize = "2g"
+    testLogging { showStandardStreams = true }
 }

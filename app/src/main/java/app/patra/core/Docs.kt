@@ -188,7 +188,7 @@ object Docs {
     /** One page as a JPEG, upright (pages that were turned are re-encoded once). */
     fun pageJpeg(store: DocStore, id: String, p: PageRef): ByteArray {
         val bytes = store.readPage(id, p)
-        if (p.rot == 0) return bytes
+        if (p.rot == 0 && !p.file.endsWith(".png")) return bytes
         val bmp = Images.decode(bytes, 6000, p.rot) ?: return bytes
         return Images.jpeg(bmp, 92).also { bmp.recycle() }
     }

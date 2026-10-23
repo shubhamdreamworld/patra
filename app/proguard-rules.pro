@@ -10,3 +10,7 @@
 # R8 full mode drops constructors that only reflection uses, so keep them.
 -keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }
 -keep class com.google.mlkit.**.*Registrar { <init>(); *; }
+
+# Patra calls PdfBox-Android's CCITT (Group 4) encoder by name for black-and-white book pages.
+-keep class com.tom_roush.pdfbox.pdmodel.graphics.image.CCITTFactory { *; }
+-keep class com.tom_roush.pdfbox.filter.CCITTFaxEncoderStream** { *; }

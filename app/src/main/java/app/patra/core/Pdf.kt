@@ -15,6 +15,16 @@ import com.tom_roush.pdfbox.pdmodel.encryption.AccessPermission
 import com.tom_roush.pdfbox.pdmodel.encryption.StandardProtectionPolicy
 import com.tom_roush.pdfbox.pdmodel.font.PDType0Font
 import com.tom_roush.pdfbox.pdmodel.graphics.image.JPEGFactory
+import com.tom_roush.pdfbox.pdmodel.graphics.image.CCITTFactory
+import com.tom_roush.pdfbox.pdmodel.graphics.image.LosslessFactory
+import com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject
+import com.tom_roush.pdfbox.pdmodel.graphics.color.PDColorSpace
+import com.tom_roush.pdfbox.pdmodel.graphics.color.PDDeviceGray
+import com.tom_roush.pdfbox.pdmodel.PageMode
+import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDDocumentOutline
+import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem
+import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageFitWidthDestination
+import android.graphics.BitmapFactory
 import com.tom_roush.pdfbox.pdmodel.graphics.state.RenderingMode
 import com.tom_roush.pdfbox.util.Matrix
 import java.io.Closeable
@@ -30,6 +40,11 @@ data class PdfOptions(
     val textLayer: Boolean = true,
     /** Opens only with this password (AES-256) when set. */
     val password: String? = null,
+    val author: String? = null,
+    /** Every page this size (points), pictures fitted inside: one page size for a whole book. */
+    val fixedPage: Pair<Float, Float>? = null,
+    /** Bookmarks: page index → title (chapters). */
+    val outline: List<Pair<Int, String>> = emptyList(),
 )
 
 /**
@@ -65,7 +80,7 @@ private class PdfBoxWriter(private val options: PdfOptions) : PdfWriter {
         val fh = dh * s
         val fx = (pw - fw) / 2
         val fy = (ph - fh) / 2
-        val img = JPEGFactory.createFromByteArray(doc, jpeg)
+        val img = if (isPng(jpeg)) bwImage(jpeg) else JPEGFactory.createFromByteArray(doc, jpeg)
         PDPageContentStream(doc, pdPage).use { cs ->
             val m = when (page.rot) {
                 90 -> Matrix(0f, -fh, fw, 0f, fx, fy + fh)
@@ -79,6 +94,7 @@ private class PdfBoxWriter(private val options: PdfOptions) : PdfWriter {
     }
 
     private fun pageBox(dw: Float, dh: Float): Pair<Float, Float> {
+        options.fixedPage?.let { return it }
         val portrait = dh >= dw
         return when (options.pageSize) {
             PageSize.A4 -> if (portrait) 595.28f to 841.89f else 841.89f to 595.28f
@@ -122,6 +138,7 @@ private class PdfBoxWriter(private val options: PdfOptions) : PdfWriter {
             title = options.title
             producer = "Patra"
             creator = "Patra"
+            options.author?.takeIf { it.isNotBlank() }?.let { author = it }
             creationDate = Calendar.getInstance()
         }
         options.password?.takeIf { it.isNotEmpty() }?.let { pw ->
@@ -130,7 +147,52 @@ private class PdfBoxWriter(private val options: PdfOptions) : PdfWriter {
             policy.encryptionKeyLength = 256
             doc.protect(policy)
         }
+        if (options.outline.isNotEmpty()) {
+            val outline = PDDocumentOutline()
+            for ((index, name) in options.outline) {
+                val page = doc.pages.takeIf { index in 0 until it.count }?.get(index) ?: continue
+                val dest = PDPageFitWidthDestination().apply { this.page = page; top = page.mediaBox.height.toInt() }
+                outline.addLast(PDOutlineItem().apply { title = name; destination = dest })
+            }
+            outline.openNode()
+            doc.documentCatalog.documentOutline = outline
+            doc.documentCatalog.pageMode = PageMode.USE_OUTLINES
+        }
         doc.save(out)
+    }
+
+    private fun isPng(b: ByteArray) = b.size > 8 && b[0] == 0x89.toByte() && b[1] == 'P'.code.toByte()
+
+    /**
+     * A black-and-white page as a CCITT Group 4 image (lossless, typically 30–60 KB a page).
+     * PdfBox-Android's own entry point only accepts a kind of bitmap it cannot read, so the bits
+     * are packed here and handed to its encoder; if that ever fails, lossless Flate is used.
+     */
+    private fun bwImage(png: ByteArray): PDImageXObject {
+        val bmp = BitmapFactory.decodeByteArray(png, 0, png.size)
+        try {
+            val w = bmp.width; val h = bmp.height
+            val stride = (w + 7) / 8
+            val bits = ByteArray(stride * h)
+            val row = IntArray(w)
+            for (y in 0 until h) {
+                bmp.getPixels(row, 0, w, 0, y, w, 1)
+                for (x in 0 until w) {
+                    val c = row[x]
+                    val lum = (((c shr 16) and 255) * 77 + ((c shr 8) and 255) * 150 + (c and 255) * 29) shr 8
+                    if (lum < 128) bits[y * stride + (x shr 3)] = (bits[y * stride + (x shr 3)].toInt() or (0x80 ushr (x and 7))).toByte()
+                }
+            }
+            return try {
+                val m = CCITTFactory::class.java.getDeclaredMethod("prepareImageXObject",
+                    PDDocument::class.java, ByteArray::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType, PDColorSpace::class.java)
+                m.isAccessible = true
+                m.invoke(null, doc, bits, w, h, PDDeviceGray.INSTANCE) as PDImageXObject
+            } catch (e: Exception) {
+                android.util.Log.w("Patra", "G4 failed, using Flate", e)
+                LosslessFactory.createFromImage(doc, bmp)
+            }
+        } finally { bmp.recycle() }
     }
 
     override fun close() = doc.close()

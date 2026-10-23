@@ -47,7 +47,7 @@ class OcrWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
     }
 }
 
-enum class ExportFormat(val mime: String) { Pdf("application/pdf"), Jpg("image/jpeg") }
+enum class ExportFormat(val mime: String) { Pdf("application/pdf"), Jpg("image/jpeg"), Zip("application/zip") }
 enum class ExportTarget { Downloads, Share, Picked }
 
 /**
@@ -69,18 +69,38 @@ class ExportWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
             val uris = mutableListOf<Uri>()
             when (format) {
                 ExportFormat.Pdf -> {
-                    val opts = PdfOptions(
+                    val base = PdfOptions(
                         title = doc.name,
                         pageSize = PageSize.valueOf(inputData.getString(K_PAGESIZE) ?: PageSize.Auto.name),
                         textLayer = inputData.getBoolean(K_TEXT, true),
                         password = password,
                     )
+                    // Books: one page size, chapter bookmarks, author.
+                    val opts = if (doc.kind == app.patra.data.DocKind.Book) app.patra.core.book.Books.pdfOptions(store, doc, base) else base
                     val write: (OutputStream) -> Unit = { out ->
                         Docs.writePdf(store, doc, opts, out) { d, t -> setProgressAsync(workDataOf(K_DONE to d, K_TOTAL to t)) }
                     }
                     uris += when (target) {
                         ExportTarget.Downloads -> Output.saveToDownloads(ctx, "$base.pdf", format.mime, write)
                         ExportTarget.Share -> Output.shareFile(ctx, "$base.pdf", write)
+                        ExportTarget.Picked -> Uri.parse(inputData.getString(K_URI)).also { Output.writeTo(ctx, it, write) }
+                    }
+                }
+                ExportFormat.Zip -> {
+                    val write: (OutputStream) -> Unit = { out ->
+                        java.util.zip.ZipOutputStream(out).use { zip ->
+                            doc.pages.forEachIndexed { i, p ->
+                                val bytes = if (p.rot == 0) store.readPage(id, p) else Docs.pageJpeg(store, id, p)
+                                val ext = if (p.rot == 0 && p.file.endsWith(".png")) "png" else "jpg"
+                                zip.putNextEntry(java.util.zip.ZipEntry("page-%04d.%s".format(i + 1, ext)))
+                                zip.write(bytes); zip.closeEntry()
+                                setProgressAsync(workDataOf(K_DONE to i + 1, K_TOTAL to doc.pages.size))
+                            }
+                        }
+                    }
+                    uris += when (target) {
+                        ExportTarget.Downloads -> Output.saveToDownloads(ctx, "$base.zip", format.mime, write)
+                        ExportTarget.Share -> Output.shareFile(ctx, "$base.zip", write)
                         ExportTarget.Picked -> Uri.parse(inputData.getString(K_URI)).also { Output.writeTo(ctx, it, write) }
                     }
                 }

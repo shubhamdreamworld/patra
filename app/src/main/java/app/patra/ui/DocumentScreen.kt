@@ -252,10 +252,11 @@ private fun ZoomablePage(store: app.patra.data.DocStore, docId: String, page: ap
 /** Save or share as PDF or JPG; searchable text; password. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ExportSheet(vm: AppViewModel, actions: Actions, d: Doc, vault: Boolean, startProtected: Boolean, onDismiss: () -> Unit) {
+fun ExportSheet(vm: AppViewModel, actions: Actions, d: Doc, vault: Boolean, startProtected: Boolean, onDismiss: () -> Unit, book: Boolean = false) {
     val settings by vm.settings.collectAsState()
     val exporting by vm.exporting.collectAsState()
-    var pdf by remember { mutableStateOf(true) }
+    var format by remember { mutableStateOf(ExportFormat.Pdf) }
+    val pdf = format == ExportFormat.Pdf
     var searchable by remember { mutableStateOf(settings.searchablePdf) }
     var protect by remember { mutableStateOf(startProtected) }
     var password by remember { mutableStateOf("") }
@@ -268,9 +269,13 @@ fun ExportSheet(vm: AppViewModel, actions: Actions, d: Doc, vault: Boolean, star
             Text(stringResource(if (protect) R.string.protect else R.string.share_save), style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(16.dp))
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                SegmentedButton(selected = pdf, onClick = { pdf = true }, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text("PDF") }
-                SegmentedButton(selected = !pdf, onClick = { pdf = false; protect = false }, shape = SegmentedButtonDefaults.itemShape(1, 2)) {
+                val n = if (book) 3 else 2
+                SegmentedButton(selected = pdf, onClick = { format = ExportFormat.Pdf }, shape = SegmentedButtonDefaults.itemShape(0, n)) { Text("PDF") }
+                SegmentedButton(selected = format == ExportFormat.Jpg, onClick = { format = ExportFormat.Jpg; protect = false }, shape = SegmentedButtonDefaults.itemShape(1, n)) {
                     Text(pluralStringResource(R.plurals.jpg_files, d.pages.size, d.pages.size))
+                }
+                if (book) SegmentedButton(selected = format == ExportFormat.Zip, onClick = { format = ExportFormat.Zip; protect = false }, shape = SegmentedButtonDefaults.itemShape(2, n)) {
+                    Text(stringResource(R.string.zip_of_pages))
                 }
             }
             if (pdf) {
@@ -297,7 +302,6 @@ fun ExportSheet(vm: AppViewModel, actions: Actions, d: Doc, vault: Boolean, star
                 val ready = !protect || password.length >= 4
                 val text = searchable && d.ocr == OcrState.Done
                 val pw = if (protect && pdf) password else null
-                val format = if (pdf) ExportFormat.Pdf else ExportFormat.Jpg
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (Output.canSaveToDownloads) Button(
                         onClick = { started = true; vm.export(d.id, vault, format, ExportTarget.Downloads, text, pw) },

@@ -34,6 +34,9 @@ import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.automirrored.filled.MergeType
 import androidx.compose.material.icons.automirrored.filled.TextSnippet
 import androidx.compose.material.icons.automirrored.filled.CallSplit
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.ui.platform.LocalContext
+import app.patra.core.Docs
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.CheckCircle
@@ -172,6 +175,10 @@ fun HomeScreen(vm: AppViewModel, actions: Actions, snack: SnackbarHostState) {
             }
         }
     }
+    val newBook by vm.newBookDialog.collectAsState()
+    if (newBook) app.patra.ui.book.NewBookDialog(Docs.newName(LocalContext.current, DocKind.Book), onDismiss = { vm.newBookDialog.value = false }) { t, a, l, m, r ->
+        vm.newBookDialog.value = false; vm.newBook(t, a, l, m, r)
+    }
     splitFor?.let { d -> SplitDialog(d, onDismiss = { splitFor = null }) { cuts -> splitFor = null; vm.split(d.id, false, cuts) } }
     compressFor?.let { d -> CompressDialog(d, onDismiss = { compressFor = null }) { lvl -> compressFor = null; vm.compress(d.id, false, lvl) } }
 }
@@ -233,7 +240,7 @@ private fun DocumentsTab(vm: AppViewModel, actions: Actions, selection: MutableL
         if (all.isNotEmpty() || query.isNotEmpty()) {
             SearchField(query, onChange = { vm.query.value = it })
         }
-        QuickActions(actions)
+        QuickActions(vm, actions)
 
         when {
             !loaded -> {}
@@ -246,7 +253,7 @@ private fun DocumentsTab(vm: AppViewModel, actions: Actions, selection: MutableL
             else -> DocGrid(vm.store(false), docs, settings.grid, selection.toSet(), progress, foundInText = remember(docs, query) { docs.filter { d -> vm.textMatch(d.id) && !d.name.contains(query.trim(), ignoreCase = true) }.map { it.id }.toSet() },
                 onClick = { d ->
                     if (selection.isNotEmpty()) { if (d.id in selection) selection.remove(d.id) else selection.add(d.id) }
-                    else vm.open(Route.Document(d.id, false))
+                    else vm.openDoc(d, false)
                 },
                 onLongClick = { d -> if (d.id !in selection) selection.add(d.id) })
         }
@@ -277,8 +284,9 @@ private fun SearchField(query: String, onChange: (String) -> Unit) {
 }
 
 @Composable
-private fun QuickActions(actions: Actions) {
+private fun QuickActions(vm: AppViewModel, actions: Actions) {
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        item { QuickChip(Icons.AutoMirrored.Filled.MenuBook, R.string.scan_book) { vm.newBookDialog.value = true } }
         item { QuickChip(Icons.Default.Badge, R.string.id_card) { actions.scan(DocKind.IdCard, null, false) } }
         item { QuickChip(Icons.Default.Image, R.string.import_photos) { actions.pickImages() } }
         item { QuickChip(Icons.Default.PictureAsPdf, R.string.import_pdf) { actions.pickPdf() } }
@@ -376,6 +384,7 @@ private fun SelectedMark(modifier: Modifier) {
 private fun KindBadge(d: Doc, modifier: Modifier) {
     val label = when {
         d.kind == DocKind.IdCard -> R.string.id_card
+        d.kind == DocKind.Book -> R.string.kind_book
         d.ocr == OcrState.Done -> R.string.badge_text
         else -> return
     }
@@ -394,6 +403,7 @@ private class Tool(val icon: ImageVector, val title: Int, val body: Int, val run
 private fun ToolsTab(vm: AppViewModel, actions: Actions, pick: (PickPurpose) -> Unit) {
     val tools = listOf(
         Tool(Icons.Default.DocumentScanner, R.string.tool_scan, R.string.tool_scan_body) { actions.scan(DocKind.Scan, null, false) },
+        Tool(Icons.AutoMirrored.Filled.MenuBook, R.string.scan_book, R.string.tool_book_body) { vm.newBookDialog.value = true },
         Tool(Icons.Default.Badge, R.string.id_card, R.string.tool_id_body) { actions.scan(DocKind.IdCard, null, false) },
         Tool(Icons.AutoMirrored.Filled.TextSnippet, R.string.tool_ocr, R.string.tool_ocr_body) { vm.textNext = true; actions.scan(DocKind.Scan, null, false) },
         Tool(Icons.AutoMirrored.Filled.MergeType, R.string.merge, R.string.tool_merge_body) { pick(PickPurpose.Merge) },
@@ -474,7 +484,7 @@ private fun VaultTab(vm: AppViewModel, actions: Actions, addFromLibrary: () -> U
             }
             if (docs.isEmpty()) EmptyState(Icons.Outlined.Lock, stringResource(R.string.vault_empty_title), stringResource(R.string.vault_empty_body))
             else DocGrid(vm.store(true), docs, true, emptySet(), progress, foundInText = emptySet(),
-                onClick = { vm.open(Route.Document(it.id, true)) }, onLongClick = { vm.open(Route.Document(it.id, true)) })
+                onClick = { vm.openDoc(it, true) }, onLongClick = { vm.openDoc(it, true) })
         }
     }
 }

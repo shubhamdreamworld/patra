@@ -55,8 +55,11 @@ class DocStore(val root: File, private val codecProvider: () -> FileCodec, priva
     }
 
     /** Stores a JPEG as a new page file (not yet listed in the doc) and returns its reference. */
-    fun addPageJpeg(id: String, jpeg: ByteArray, w: Int, h: Int, rot: Int = 0): PageRef {
-        val name = "p_" + UUID.randomUUID().toString().replace("-", "").take(16) + ".jpg"
+    fun addPageJpeg(id: String, jpeg: ByteArray, w: Int, h: Int, rot: Int = 0): PageRef = addPageFile(id, jpeg, w, h, rot, "jpg")
+
+    /** A page picture of any kind: "jpg", or "png" for black-and-white book pages. */
+    fun addPageFile(id: String, jpeg: ByteArray, w: Int, h: Int, rot: Int, ext: String): PageRef {
+        val name = "p_" + UUID.randomUUID().toString().replace("-", "").take(16) + "." + ext
         File(dir(id), PAGES).mkdirs()
         writeAtomic(file(id, "$PAGES/$name"), codec.encode(jpeg))
         return PageRef(name, w, h, rot)
@@ -131,6 +134,8 @@ class DocStore(val root: File, private val codecProvider: () -> FileCodec, priva
         val base = dir(id)
         return base.walkTopDown().filter { it.isFile }.map { it.relativeTo(base).invariantSeparatorsPath }.toList()
     }
+
+    fun deleteRawFile(id: String, rel: String) { file(id, rel).delete() }
 
     fun readRaw(id: String, rel: String): ByteArray = codec.decode(file(id, rel).readBytes())
 

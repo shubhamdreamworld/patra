@@ -144,6 +144,9 @@ fun PatraRoot(vm: AppViewModel, activity: MainActivity) {
                     Route.SignaturePad -> SignaturePadScreen(vm)
                     Route.Settings -> SettingsScreen(vm)
                     Route.About -> AboutScreen(vm)
+                    is Route.Book -> app.patra.ui.book.BookScreen(vm, actions, snack, r.id, r.vault)
+                    is Route.BookCapture -> app.patra.ui.book.BookCaptureScreen(vm, r.id, r.vault, r.insertBefore, r.replaceSheet)
+                    is Route.Spine -> app.patra.ui.book.SpineScreen(vm, r.id, r.vault, r.sheetId)
                 }
             }
             val pwFor by vm.pdfPasswordFor.collectAsState()
