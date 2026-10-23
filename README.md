@@ -20,11 +20,17 @@ Everything happens on the phone. No account, no ads, no analytics.
 - **PDF tools**: merge, split, reorder / rotate / delete pages, compress, password-protect
   (AES-256), sign (draw once, place on any page), import PDFs and photos from the phone.
 - **ID card mode**: front and back of a card on one A4 page at real size, as offices ask for.
+- **Book mode**: scan whole books into one PDF. Patra's own camera takes each page when the picture
+  is still and the next one after you turn the page; two-page photos are split at the spine, curved
+  lines are flattened, pages are straightened, cropped and cleaned (colour, grey or black-and-white),
+  the text is read, and the PDF gets one page size, chapter bookmarks, title and author.
+  Black-and-white pages are stored as lossless CCITT G4 (about 10–20 KB a page).
 - English and Hindi interface.
 
 ## Privacy, honestly
 
-- Patra itself has **no internet permission** (removed from the final manifest). It cannot send
+- Patra itself has **no internet permission** (removed from the final manifest). It asks for the
+  **camera** only for Book mode (the normal scanner is Google Play services' own screen). It cannot send
   anything anywhere. Your documents stay inside the app until *you* save or share them.
 - Pictures are processed **on the phone**: the scanner, the text recognition and the PDF making.
 - The **scanner screen belongs to Google Play services**, not to Patra. The first time, Play
@@ -62,6 +68,7 @@ The release key is `keystore/patra-release.jks` with its passwords in `keystore.
 | PdfBox-Android (`com.tom-roush:pdfbox-android`) | 2.0.27.0 | Apache-2.0 |
 | Bouncy Castle (pulled in by PdfBox-Android; its data files are left out of the APK) | 1.72 | MIT-style |
 | Jetpack Compose BOM / Material 3 | 2026.09.00 / 1.4.0 | Apache-2.0 |
+| AndroidX CameraX (Book mode camera) | 1.6.2 | Apache-2.0 |
 | AndroidX core-ktx, activity-compose, lifecycle, fragment, work, biometric, exifinterface | 1.19.0, 1.12.4, 2.11.0, 1.8.9, 2.11.2, 1.1.0, 1.4.2 | Apache-2.0 |
 | kotlinx-coroutines (android, play-services) | 1.10.2 | Apache-2.0 |
 | Liberation Sans (inside PdfBox-Android, used for hidden text) | — | SIL OFL 1.1 |

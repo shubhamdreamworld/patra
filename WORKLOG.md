@@ -47,7 +47,7 @@ adb shell am instrument -w app.patra.test/androidx.test.runner.AndroidJUnitRunne
 
 - Debug and release are signed with different keys: uninstall `app.patra` before switching.
 - `adb install` needs a Windows path (`'D:\patra\app\build\...apk'`) from Git Bash.
-- Release APK sizes: arm64-v8a 10.0 MB, armeabi-v7a 9.1 MB (R8 + resource shrinking, the OCR
+- Release APK sizes: arm64-v8a 10.6 MB, armeabi-v7a 9.7 MB (with Book mode) (R8 + resource shrinking, the OCR
   native library compressed in the APK, PDFBox CJK CMaps and Bouncy Castle data left out).
 - Verifying PDFs on the PC: a throwaway Gradle project with desktop `org.apache.pdfbox:pdfbox`
   2.0.32 and `PDFTextStripper` (lived in the session scratchpad; easy to recreate).
@@ -95,6 +95,9 @@ See `git log`. Verified on the phone (debug build unless noted):
 
 ## Known gaps / to do
 
+- Book mode: see the status table in `docs/BOOK_MODE.md` (not done: finger removal, auto TOC,
+  PDF/A, EPUB, Gurmukhi OCR; not tested on a real book).
+
 - **Vault unlock was not tried end to end on the phone**: the test phone has no screen lock and no
   fingerprint, so Patra correctly says "Set a screen lock first". The encryption itself is covered
   by `CoreTest`; the BiometricPrompt + Keystore path and FLAG_SECURE need a phone with a screen lock.
@@ -106,9 +109,13 @@ See `git log`. Verified on the phone (debug build unless noted):
   own `/system/fonts/NotoSans*<Script>*.ttf` (not shipped). A phone without them gets no hidden
   text for those letters (the picture is unaffected).
 
-## Next: Book mode
+## Book mode (built 2026-10-23)
 
-Specification in `docs/BOOK_MODE.md` (owner, 2026-10-23).
+Specification and status: `docs/BOOK_MODE.md`. Code: `core/book/` (pure Kotlin picture
+processing, `AutoCapture`, `Books`), `work/BookWorker.kt`, `ui/book/` (capture, grid, spine,
+new book). PC test of the pipeline on a photo:
+`./gradlew :app:testDebugUnitTest -Ppatra.book=<photo.jpg> -Ppatra.out=<folder>` (writes the pages).
+Logs on the phone: `adb logcat -s PatraAuto PatraBook`.
 
 ## Phone helper (Git Bash)
 

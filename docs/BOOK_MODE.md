@@ -89,3 +89,51 @@ Test on the phone with generated printed test pages (including a two-page spread
 simulated curve) pushed to the gallery. The live camera loop cannot be tested against a real book
 from here: verify the capture screen runs, the steadiness/page-change detector logs sensible values,
 and the manual shutter works; say clearly what could not be tested without a real book.
+
+---
+
+## Status (2026-10-23, after the first build)
+
+Built and tested on the phone (OPPO CPH2251) with a generated two-page spread photo
+(English + Hindi, curled towards the spine, gutter shadow, slanted on a dark table) and with
+the camera pointed at a desk (no real book was available).
+
+| Item | Status | How |
+|---|---|---|
+| Spread detection + split, draggable spine | Done | `Geometry.findSpine` (darkest band near the middle); "Two pages / spine" screen with a draggable line and a 1 page / 2 pages switch |
+| Curve flattening | Done (text-based) | `Dewarp`: text lines → per-line bend in 64 bins → per-row shift field, smoothed, two passes. Idea of page-dewarp (MIT), own code. Needs ≥ 3 lines of text; pictures-only pages are left as they are. "Flatten the curve" switch per page (= undo) |
+| Auto-capture on page turn + steadiness | Done, detector unit-tested; logs checked on the phone | `AutoCapture`: frame difference over ~450 ms + gyroscope; page turn = big change over the middle cross; new page = difference hash ≥ 10 bits from the last photo; dark/empty frames ignored. Big counter, beep, vibration, manual shutter, torch, tap to focus, AE lock after the first photo |
+| Review grid | Done | drag to reorder (long press; TalkBack "move earlier/later"), re-shoot, insert before, delete, rotate, cover, chapter, colour mode, flatten switch |
+| Auto-crop + deskew | Done | perspective from the paper's corners, projection-profile deskew ±5°, crop to the text + even margins, margins cleaned to white |
+| Colour / grey / B&W per page or whole book | Done | flatten lighting (divide by bright-biased background), grey stretch, Sauvola (integral images) + despeckle |
+| OCR → searchable PDF | Done | ML Kit Latin + Devanagari, word boxes, invisible text layer |
+| Per-page files, PDF at the end | Done | `raw/` photos kept, `pages/` results, `BookWorker` one photo at a time, `ExportWorker` streams the PDF |
+| Size (300 pages ≈ 20–45 MB) | Measured per page | B&W pages: CCITT G4, 8–19 KB/page; grey pages JPEG q70: ~95–155 KB/page (test pages ~1000×1500 px; real 12 MP photos give ~2400 px pages, expect the upper end) |
+| Normalised margins, one page size | Done | every page the book's typical shape at 420 pt wide, pictures fitted |
+| Cover, chapters → bookmarks, title/author | Done | PDF outline + document info |
+| Despeckle | Done | in B&W mode |
+| Right-to-left | Done | right page first for spreads |
+| Red flags | Done | blurred (Laplacian variance), very slanted, page not found, size differs from the median |
+| Finger guard | Done as a heuristic | skin-coloured pixels along the frame's edges → "Finger on the page?" (no ML model) |
+| ZIP of pages | Done | |
+| Finger removal, auto TOC, PDF/A-2b, EPUB | Not done | |
+| Punjabi (Gurmukhi) OCR via Tesseract | Not done | the text layer already supports Gurmukhi fonts from the phone |
+
+### Deviations from the spec (and why)
+
+- **No OpenCV, no ONNX/UVDoc, no MediaPipe.** Every step was written in plain Kotlin
+  (`core/book/*`), so the release APK grew by only ~0.6 MB (CameraX) instead of 10–40 MB, nothing is
+  downloaded, and there is no weights-licence question. UVDoc's weights licence was therefore not
+  needed; a learned dewarp could still be added later behind `Dewarp`.
+- **JSON, not Room**: a book is the same folder-per-document as v1 plus `book.json`; one lock
+  (`Books.edit`) serialises the worker and the screens.
+- **G4 encoding**: PdfBox-Android's `CCITTFactory.createFromImage` only accepts `ALPHA_8` bitmaps it
+  cannot read; Patra packs the bits itself and calls its encoder (`prepareImageXObject`, kept in
+  ProGuard); Flate is the fallback. On-phone test checks the filter and that it renders correctly.
+
+### Not tested without a real book
+
+- Auto-capture firing on real page turns (only the detector's logic and its log values were seen:
+  motion ≈ 0.2–0.4 when still, status "Turn the page" after a photo).
+- Curve flattening on real curls (tested on a simulated curl only), finger warning on real fingers,
+  lighting from a real lamp, speed on 300 pages (measured 9–15 s per two-page photo on this phone).
