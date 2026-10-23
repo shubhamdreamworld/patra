@@ -111,6 +111,8 @@ private class Lib(val name: String, val licence: String, val note: String? = nul
 
 private val LIBS = listOf(
     Lib("AndroidX (Core, Activity, Lifecycle, Fragment, WorkManager, Biometric, ExifInterface)", "Apache License 2.0"),
+    Lib("AndroidX CameraX (Book mode camera)", "Apache License 2.0"),
+    Lib("Book mode picture processing (page finding, spine split, curve flattening, deskew, Sauvola black-and-white): written for Patra; the flattening follows the idea of page-dewarp by Matt Zucker", "Patra's own code (idea: MIT)"),
     Lib("Jetpack Compose, Material 3, Material Icons", "Apache License 2.0"),
     Lib("Kotlin standard library, kotlinx.coroutines", "Apache License 2.0"),
     Lib("PdfBox-Android 2.0.27.0 (port of Apache PDFBox)", "Apache License 2.0"),

@@ -69,14 +69,14 @@ class ExportWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
             val uris = mutableListOf<Uri>()
             when (format) {
                 ExportFormat.Pdf -> {
-                    val base = PdfOptions(
+                    val plain = PdfOptions(
                         title = doc.name,
                         pageSize = PageSize.valueOf(inputData.getString(K_PAGESIZE) ?: PageSize.Auto.name),
                         textLayer = inputData.getBoolean(K_TEXT, true),
                         password = password,
                     )
                     // Books: one page size, chapter bookmarks, author.
-                    val opts = if (doc.kind == app.patra.data.DocKind.Book) app.patra.core.book.Books.pdfOptions(store, doc, base) else base
+                    val opts = if (doc.kind == app.patra.data.DocKind.Book) app.patra.core.book.Books.pdfOptions(store, doc, plain) else plain
                     val write: (OutputStream) -> Unit = { out ->
                         Docs.writePdf(store, doc, opts, out) { d, t -> setProgressAsync(workDataOf(K_DONE to d, K_TOTAL to t)) }
                     }
