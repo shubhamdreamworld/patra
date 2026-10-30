@@ -192,12 +192,7 @@ private fun CameraBody(vm: AppViewModel, id: String, vault: Boolean, insertBefor
                         sessionCount++
                         if (replaceSheet == null) count++
                         // Same light for every page: lock the exposure after the first one.
-                        if (sessionCount == 1) camera?.let { c ->
-                            runCatching {
-                                Camera2CameraControl.from(c.cameraControl).setCaptureRequestOptions(
-                                    CaptureRequestOptions.Builder().setCaptureRequestOption(CaptureRequest.CONTROL_AE_LOCK, true).build())
-                            }
-                        }
+                        if (sessionCount == 1) camera?.let(::lockExposure)
                         busy.set(false)
                         if (single) vm.back()
                     }
@@ -391,3 +386,20 @@ private fun skinAtEdges(image: ImageProxy): Double {
     return if (n == 0) 0.0 else skin.toDouble() / n
 }
 
+
+/**
+ * Locks auto-exposure so every page of a book gets the same light. A separate function
+ * because lint's opt-in check does not see CameraBody's @OptIn from inside the capture callback.
+ */
+// ExperimentalCamera2Interop is an androidx (Java) RequiresOptIn marker: lint accepts only
+// androidx.annotation.OptIn for it, not Kotlin's @OptIn.
+@androidx.annotation.OptIn(markerClass = [ExperimentalCamera2Interop::class])
+private fun lockExposure(camera: Camera) {
+    // try/catch rather than runCatching: lint's opt-in check does not look inside lambdas.
+    try {
+        Camera2CameraControl.from(camera.cameraControl).setCaptureRequestOptions(
+            CaptureRequestOptions.Builder().setCaptureRequestOption(CaptureRequest.CONTROL_AE_LOCK, true).build())
+    } catch (e: Exception) {
+        android.util.Log.w("PatraBook", "exposure lock", e)
+    }
+}

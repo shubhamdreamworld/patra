@@ -461,6 +461,10 @@ private fun VaultTab(vm: AppViewModel, actions: Actions, addFromLibrary: () -> U
     val open by vm.vaultOpen.collectAsState()
     val docs by vm.vaultDocs.collectAsState()
     val progress by vm.ocrProgress.collectAsState()
+    val keyLost by vm.vaultKeyLost.collectAsState()
+    var confirmReset by remember { mutableStateOf(false) }
+    if (confirmReset) ConfirmDialog(stringResource(R.string.vault_reset_title), stringResource(R.string.vault_reset_body), stringResource(R.string.vault_reset),
+        onDismiss = { confirmReset = false }) { confirmReset = false; vm.resetVault() }
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = { Text(stringResource(R.string.tab_vault), style = MaterialTheme.typography.headlineSmall) },
@@ -469,7 +473,14 @@ private fun VaultTab(vm: AppViewModel, actions: Actions, addFromLibrary: () -> U
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
         )
-        if (!open) {
+        if (keyLost) {
+            // Android deleted the Keystore key (screen lock removed): the files are unreadable for good.
+            EmptyState(Icons.Default.Lock, stringResource(R.string.vault_key_lost_title), stringResource(R.string.vault_key_lost_body)) {
+                OutlinedButton(onClick = { confirmReset = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Icon(Icons.Default.Delete, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.vault_reset))
+                }
+            }
+        } else if (!open) {
             EmptyState(Icons.Default.Fingerprint, stringResource(R.string.vault_locked_title), stringResource(R.string.vault_locked_body)) {
                 Button(onClick = actions.unlockVault, modifier = Modifier.heightIn(min = 48.dp)) {
                     Icon(Icons.Default.LockOpen, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.unlock))

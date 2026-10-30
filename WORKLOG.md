@@ -1,6 +1,6 @@
 # Patra — work log (handoff notes)
 
-Last updated: 2026-10-23. Written so another agent or Claude account can continue.
+Last updated: 2026-10-30 (1.0.1: Hindi parity, vault key-loss path). Written so another agent or Claude account can continue.
 Read this file first, then `README.md` and `docs/BOOK_MODE.md`.
 
 ## What Patra is
@@ -101,10 +101,68 @@ See `git log`. Verified on the phone (debug build unless noted):
 - **Vault unlock was not tried end to end on the phone**: the test phone has no screen lock and no
   fingerprint, so Patra correctly says "Set a screen lock first". The encryption itself is covered
   by `CoreTest`; the BiometricPrompt + Keystore path and FLAG_SECURE need a phone with a screen lock.
+  The 1.0.1 code review of that path (`data/Vault.kt`, `MainActivity.unlockVault`) and the manual
+  test plan are in "Vault unlock — review and manual test (1.0.1)" below.
 - Pages are reordered with arrow buttons (select, move earlier/later); drag-and-drop is for Book mode.
 - The document viewer zoom is basic (pinch / double-tap).
 - "Open" after saving shows a chooser (Patra itself is excluded so it doesn't re-import).
-- Hindi translation covers the main screens; a few rarer strings fall back to English.
+- ~~Hindi translation covers the main screens; a few rarer strings fall back to English.~~ Done in
+  1.0.1: every English key has Hindi, and `app/src/test/.../StringsParityTest.kt` fails
+  `testDebugUnitTest` if the two files ever diverge again (missing/stray keys, plural quantities,
+  `%1$s` placeholders, untranslated text). Run it with `./gradlew :app:testDebugUnitTest`.
+
+## Vault unlock — review and manual test (1.0.1, 30/10/2026)
+
+Code read: `data/Vault.kt`, `MainActivity.unlockVault`, `PatraApp` (locks on `ON_STOP`),
+`Root.kt:124` (`FLAG_SECURE` follows `vm.secureScreen()`), `Home.kt` `VaultTab`.
+
+What was right already: `BIOMETRIC_STRONG | DEVICE_CREDENTIAL` on Android 11+, `BIOMETRIC_WEAK |
+DEVICE_CREDENTIAL` on 8–10 (the only combinations androidx.biometric 1.1.0 supports there); no
+negative button when device credential is allowed (androidx requires that); Keystore key is a
+*timed* key (15 s, `AUTH_BIOMETRIC_STRONG | AUTH_DEVICE_CREDENTIAL` on 11+), so no `CryptoObject`
+is needed and the phone's PIN works as a fallback; `setInvalidatedByBiometricEnrollment(false)`;
+`canAuthenticate` gate → "Set a screen lock first"; vault locks when the app goes to the
+background; vault screens are excluded from screenshots.
+
+What was evidently wrong and is fixed in 1.0.1:
+1. Screen lock removed after set-up → Android deletes `patra_vault_kek`. `prepareKeystoreKey()`
+   then silently made a **new** key, `openAfterAuth()` failed to unwrap `key.bin`
+   (`AEADBadTagException`) and the user saw "try again" for ever, with no way out. Now:
+   `Vault.keyLost` is checked before the prompt, `prepareKeystoreKey()` refuses to create a key
+   over an existing `key.bin` (`VaultKeyLostException`), `openAfterAuth()` maps a missing key or a
+   bad tag to the same exception, and the Vault tab shows "The vault key is gone" with a
+   confirmed **Start the vault again** (`Vault.reset()`: deletes `files/vault/`, drops the alias).
+2. `ks.getKey(ALIAS) as SecretKey` could NPE → generic "try again". Now a clear exception.
+3. `ERROR_NO_DEVICE_CREDENTIAL` / `ERROR_NO_BIOMETRICS` / `ERROR_HW_NOT_PRESENT` now show
+   Patra's own "Set a screen lock" hint; `UserNotAuthenticatedException` is caught separately
+   (logged, "try again").
+
+Manual test (needs a phone WITH a screen lock; ~10 min; debug build is fine):
+1. Settings → Security: set a PIN. Optionally enrol a fingerprint.
+2. Patra → Vault tab → **Unlock**. Expect the system sheet "Open the vault / Use your fingerprint
+   or the phone's screen lock". Cancel it: no message should appear.
+3. Unlock again with the fingerprint: the vault opens (empty state "The vault is empty").
+   Press Home, reopen Patra: the vault must be locked again (ON_STOP lock).
+4. Unlock with the **PIN** instead (tap "Use PIN" / the credential option): the vault opens.
+   On Android 8–10 also try face unlock if the phone has it: if Patra answers "Couldn't open the
+   vault. Please try again." that is the `UserNotAuthenticatedException` path (weak biometric not
+   accepted by Keystore) — the PIN must still work.
+5. Documents tab → long-press a document → **Move to vault**. Switch to the Vault tab: the
+   document is listed. Try a screenshot (power + volume down): Android must refuse ("Can't take
+   screenshot due to security policy"). Open the document, scan into the vault, move it out again.
+6. Wait > 15 s with the vault open and open a document: it must still open (the vault key is in
+   memory; the 15 s window only matters during unlock).
+7. Lock the vault with the padlock icon; "Unlock" → cancel → the Vault tab stays locked.
+8. **Key-loss path**: with at least one document in the vault, Settings → Security → remove the
+   screen lock (set to None/Swipe). Reopen Patra → Vault → Unlock. Expect "Set a screen lock
+   first" (no lock yet). Set a new PIN, reopen Patra → Vault → Unlock. Expect the toast
+   "The vault key was removed by Android…" and the tab shows **The vault key is gone** with
+   **Start the vault again**. Tap it → confirm. Expect "The vault was started again", then
+   **Unlock** opens an empty vault with the new PIN, and moving a document in works.
+9. Hindi: Settings → System → Languages → add Hindi for Patra (or set the phone to Hindi) and
+   repeat 2 and 8: every sheet, toast and button must be in Hindi (no English fallbacks).
+10. `adb logcat -s Patra` during 2–8 must show no stack traces other than the deliberate
+    "vault open: keystore not authenticated" in step 4.
 - Fonts for the hidden text: Latin from PdfBox's Liberation Sans; Indian scripts from the phone's
   own `/system/fonts/NotoSans*<Script>*.ttf` (not shipped). A phone without them gets no hidden
   text for those letters (the picture is unaffected).

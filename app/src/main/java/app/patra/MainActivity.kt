@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.security.keystore.KeyPermanentlyInvalidatedException
+import android.security.keystore.UserNotAuthenticatedException
 import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -16,6 +17,7 @@ import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import app.patra.data.VaultKeyLostException
 import app.patra.ui.AppViewModel
 import app.patra.ui.PatraRoot
 
@@ -69,7 +71,11 @@ class MainActivity : FragmentActivity() {
         val vault = Services.vault
         val can = BiometricManager.from(this).canAuthenticate(authenticators)
         if (can != BiometricManager.BIOMETRIC_SUCCESS) { vm.say(R.string.vault_need_lock); return }
-        try { vault.prepareKeystoreKey() } catch (e: Exception) {
+        // The screen lock was removed after the vault was set up: Android deleted the key.
+        if (vault.keyLost) { vm.vaultKeyLost(); return }
+        try { vault.prepareKeystoreKey() } catch (e: VaultKeyLostException) {
+            vm.vaultKeyLost(); return
+        } catch (e: Exception) {
             android.util.Log.w("Patra", "keystore", e); vm.say(R.string.vault_need_lock); return
         }
         val prompt = BiometricPrompt(this, ContextCompat.getMainExecutor(this), object : BiometricPrompt.AuthenticationCallback() {
@@ -77,8 +83,15 @@ class MainActivity : FragmentActivity() {
                 try {
                     vault.openAfterAuth()
                     vm.vaultOpened()
+                } catch (e: VaultKeyLostException) {
+                    vm.vaultKeyLost()
                 } catch (e: KeyPermanentlyInvalidatedException) {
-                    vm.say(R.string.vault_key_lost)
+                    vm.vaultKeyLost()
+                } catch (e: UserNotAuthenticatedException) {
+                    // The prompt said yes but the Keystore disagrees (e.g. a weak face unlock on
+                    // Android 9/10, or the 15 s window passed): ask again rather than fail silently.
+                    android.util.Log.w("Patra", "vault open: keystore not authenticated", e)
+                    vm.say(R.string.vault_try_again)
                 } catch (e: Exception) {
                     android.util.Log.w("Patra", "vault open", e)
                     vm.say(R.string.vault_try_again)
@@ -86,8 +99,13 @@ class MainActivity : FragmentActivity() {
             }
 
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                if (errorCode != BiometricPrompt.ERROR_USER_CANCELED && errorCode != BiometricPrompt.ERROR_NEGATIVE_BUTTON &&
-                    errorCode != BiometricPrompt.ERROR_CANCELED) vm.say(errString.toString())
+                when (errorCode) {
+                    BiometricPrompt.ERROR_USER_CANCELED, BiometricPrompt.ERROR_NEGATIVE_BUTTON, BiometricPrompt.ERROR_CANCELED -> Unit
+                    BiometricPrompt.ERROR_NO_DEVICE_CREDENTIAL, BiometricPrompt.ERROR_NO_BIOMETRICS,
+                    BiometricPrompt.ERROR_HW_NOT_PRESENT -> vm.say(R.string.vault_need_lock)
+                    // Lockout, HW unavailable, timeout… — Android's own wording, already localised.
+                    else -> vm.say(errString.toString())
+                }
             }
         })
         prompt.authenticate(

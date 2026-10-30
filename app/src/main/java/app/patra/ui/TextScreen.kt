@@ -91,11 +91,12 @@ fun TextScreen(vm: AppViewModel, snack: SnackbarHostState, id: String, vault: Bo
         },
         bottomBar = {
             if (all.isNotEmpty()) Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val shareWith = stringResource(R.string.share_with)
                 Button(onClick = { copy(context, all, sensitive = vault); vm.say(R.string.copied) }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
                     Icon(Icons.Default.ContentCopy, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.copy_all))
                 }
                 FilledTonalButton(onClick = {
-                    vm.launch(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, all), context.getString(R.string.share_with)))
+                    vm.launch(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, all), shareWith))
                 }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
                     Icon(Icons.Default.Share, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.share))
                 }

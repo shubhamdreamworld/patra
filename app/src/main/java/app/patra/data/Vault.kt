@@ -49,6 +49,10 @@ class Vault(context: Context, dirName: String = "vault") {
     fun prepareKeystoreKey() {
         val ks = KeyStore.getInstance(KEYSTORE).apply { load(null) }
         if (ks.containsAlias(ALIAS)) return
+        // The vault was set up but Android has deleted its Keystore key (the screen lock was
+        // removed). Making a fresh key here would hide that for good: the old key.bin could never
+        // be unwrapped again and every unlock would end in "try again". Say so instead.
+        if (wrapped.exists()) throw VaultKeyLostException()
         val b = KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
@@ -67,7 +71,8 @@ class Vault(context: Context, dirName: String = "vault") {
     /** Call right after a successful BiometricPrompt: unwraps (or first creates) the vault key. */
     fun openAfterAuth() {
         val ks = KeyStore.getInstance(KEYSTORE).apply { load(null) }
-        val kek = ks.getKey(ALIAS, null) as SecretKey
+        val kek = ks.getKey(ALIAS, null) as? SecretKey
+            ?: throw (if (wrapped.exists()) VaultKeyLostException() else IllegalStateException("Keystore key missing; call prepareKeystoreKey first"))
         val raw: ByteArray = if (!wrapped.exists()) {
             val fresh = ByteArray(32).also { SecureRandom().nextBytes(it) }
             val c = Cipher.getInstance(GCM).apply { init(Cipher.ENCRYPT_MODE, kek) }
@@ -79,7 +84,12 @@ class Vault(context: Context, dirName: String = "vault") {
         } else {
             val all = wrapped.readBytes()
             val c = Cipher.getInstance(GCM).apply { init(Cipher.DECRYPT_MODE, kek, GCMParameterSpec(128, all, 0, 12)) }
-            c.doFinal(all, 12, all.size - 12)
+            try {
+                c.doFinal(all, 12, all.size - 12)
+            } catch (e: javax.crypto.AEADBadTagException) {
+                // A Keystore key that is not the one key.bin was wrapped with: the vault is lost.
+                throw VaultKeyLostException(e)
+            }
         }
         key = SecretKeySpec(raw, "AES")
         raw.fill(0)
@@ -96,6 +106,24 @@ class Vault(context: Context, dirName: String = "vault") {
     fun lock() {
         key = null
         _open.value = false
+    }
+
+    /**
+     * True when the vault was set up but its Keystore key is gone (Android deletes
+     * authentication-bound keys when the screen lock is removed). The old files can never be
+     * read again; only [reset] makes the vault usable.
+     */
+    val keyLost: Boolean
+        get() = wrapped.exists() && runCatching {
+            !KeyStore.getInstance(KEYSTORE).apply { load(null) }.containsAlias(ALIAS)
+        }.getOrDefault(false)
+
+    /** Deletes every vault document and key.bin (irreversible); the next unlock starts a fresh vault. */
+    fun reset() {
+        lock()
+        dir.deleteRecursively()
+        dir.mkdirs()
+        runCatching { KeyStore.getInstance(KEYSTORE).apply { load(null) }.deleteEntry(ALIAS) }
     }
 
     private fun encrypt(k: SecretKey, plain: ByteArray): ByteArray {
@@ -118,6 +146,9 @@ class Vault(context: Context, dirName: String = "vault") {
 }
 
 class VaultLockedException : IllegalStateException("The vault is locked")
+
+/** The vault's Keystore key no longer exists (or no longer matches key.bin): its files are unreadable. */
+class VaultKeyLostException(cause: Throwable? = null) : IllegalStateException("The vault key was removed by Android", cause)
 
 /** Copies a whole document from one store to another (re-encoding every file) and removes the source. */
 fun moveDoc(id: String, from: DocStore, to: DocStore) {

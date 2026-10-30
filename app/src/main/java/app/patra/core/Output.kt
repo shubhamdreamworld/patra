@@ -18,7 +18,8 @@ object Output {
 
     /** Writes a new file into Downloads/Patra (MediaStore; no storage permission needed). */
     fun saveToDownloads(context: Context, fileName: String, mime: String, write: (OutputStream) -> Unit): Uri {
-        check(canSaveToDownloads)
+        // Written out so lint's API check sees the guard (canSaveToDownloads is the same test).
+        if (Build.VERSION.SDK_INT < 29) throw IllegalStateException("Downloads/ needs Android 10")
         val resolver = context.contentResolver
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)

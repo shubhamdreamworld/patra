@@ -116,6 +116,12 @@
     <string name="vault_unlock_subtitle">Use your fingerprint or the phone\'s screen lock</string>
     <string name="vault_need_lock">Set a screen lock (PIN, pattern or password) on this phone first. The vault uses it.</string>
     <string name="vault_key_lost">The vault key was removed by Android (the screen lock was changed or removed). The vault can\'t be opened.</string>
+    <string name="vault_key_lost_title">The vault key is gone</string>
+    <string name="vault_key_lost_body">Android deleted the vault key, so the documents that were in the vault can\'t be opened any more. Starting the vault again deletes them for good.</string>
+    <string name="vault_reset">Start the vault again</string>
+    <string name="vault_reset_title">Start the vault again?</string>
+    <string name="vault_reset_body">Every document in the vault is deleted for good. The empty vault then opens with your screen lock as before.</string>
+    <string name="vault_reset_done">The vault was started again</string>
     <string name="vault_try_again">Couldn\'t open the vault. Please try again.</string>
     <string name="vault_locked_msg">The vault is locked. Unlock it and try again.</string>
     <string name="moving_to_vault">Encrypting into the vault…</string>

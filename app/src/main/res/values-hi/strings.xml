@@ -43,12 +43,13 @@
         <item quantity="one">%d पेज</item>
         <item quantity="other">%d पेज</item>
     </plurals>
+    <!-- Hindi's "one" also covers 0, so lint (ImpliedQuantity) wants the number in the text. -->
     <plurals name="delete_docs_title">
-        <item quantity="one">यह दस्तावेज़ मिटाएँ?</item>
+        <item quantity="one">%d दस्तावेज़ मिटाएँ?</item>
         <item quantity="other">%d दस्तावेज़ मिटाएँ?</item>
     </plurals>
     <plurals name="jpg_files">
-        <item quantity="one">JPG</item>
+        <item quantity="one">%d JPG</item>
         <item quantity="other">%d JPG</item>
     </plurals>
 
@@ -250,4 +251,55 @@
     <string name="capture_taking">फ़ोटो ले रहे हैं…</string>
     <string name="pages_taken">फ़ोटो</string>
     <string name="done">हो गया</string>
+
+    <!-- 1.0.1: the strings that used to fall back to English (StringsParityTest keeps the two files equal) -->
+    <string name="compressed_done">%1$s → %2$s</string>
+    <string name="vault_key_lost">Android ने तिजोरी की चाबी हटा दी (स्क्रीन लॉक बदला या हटाया गया)। तिजोरी अब नहीं खुल सकती।</string>
+    <string name="vault_key_lost_title">तिजोरी की चाबी नहीं रही</string>
+    <string name="vault_key_lost_body">Android ने तिजोरी की चाबी हटा दी है, इसलिए इसके पुराने दस्तावेज़ अब नहीं खुल सकते। तिजोरी को फिर से शुरू करने पर वे हमेशा के लिए मिट जाते हैं।</string>
+    <string name="vault_reset">तिजोरी फिर से शुरू करें</string>
+    <string name="vault_reset_title">तिजोरी फिर से शुरू करें?</string>
+    <string name="vault_reset_body">तिजोरी के सभी दस्तावेज़ हमेशा के लिए मिट जाएँगे। ख़ाली तिजोरी फिर आपके स्क्रीन लॉक से खुलेगी।</string>
+    <string name="vault_reset_done">तिजोरी फिर से शुरू हो गई</string>
+    <string name="deleting">मिटाया जा रहा है…</string>
+    <string name="no_pages">कोई पन्ना नहीं</string>
+    <string name="no_pages_body">“पेज जोड़ें” से कुछ स्कैन करें।</string>
+    <string name="saving_pages">पेज सहेजे जा रहे हैं…</string>
+    <string name="importing_page">पेज %1$d / %2$d जोड़ा जा रहा है</string>
+    <string name="no_app">इस फ़ोन पर कोई ऐप इसे खोल नहीं सकता।</string>
+    <string name="error_generic">कुछ गड़बड़ हो गई। %1$s</string>
+    <string name="show_password">पासवर्ड दिखाएँ</string>
+    <string name="hide_password">पासवर्ड छिपाएँ</string>
+    <string name="scanner_unavailable">स्कैनर तैयार नहीं है। इसे Google Play services चाहिए; पहली बार Play services को इसे लाने में थोड़ा समय (और इंटरनेट) लग सकता है।</string>
+    <string name="discard_body">पेज में किए गए बदलाव खो जाएँगे।</string>
+    <string name="page_not_read">(अभी पढ़ा नहीं गया)</string>
+    <string name="page_no_text">(इस पेज पर कोई लिखावट नहीं)</string>
+    <string name="delete_signature">हस्ताक्षर मिटाएँ</string>
+    <string name="signature_drag">आपका हस्ताक्षर। खिसकाने के लिए खींचें।</string>
+    <string name="prev_page">पिछला पेज</string>
+    <string name="next_page">अगला पेज</string>
+    <string name="signing">हस्ताक्षर लगाया जा रहा है…</string>
+    <string name="pdf_settings">PDF</string>
+    <string name="searchable_default_body">लिखावट पढ़ी जाने पर PDF में छिपी लिखावट जोड़ें</string>
+    <string name="page_size_a4">A4</string>
+    <string name="page_size_letter">US Letter</string>
+    <string name="privacy_body">पत्र में कोई खाता, विज्ञापन या एनालिटिक्स नहीं है, और इसे इंटरनेट इस्तेमाल करने की अनुमति ही नहीं है। आपकी तस्वीरें और दस्तावेज़ इसी फ़ोन पर प्रोसेस होते हैं और सिर्फ़ ऐप के अंदर रहते हैं (या वहाँ, जहाँ आप उन्हें सहेजें या भेजें)।\n\nस्कैनर की स्क्रीन Google Play services की है। Play services पहली बार स्कैनर डाउनलोड कर सकता है और अपनी सेटिंग के अनुसार Google को बेनाम उपयोग के आँकड़े भेज सकता है; पत्र इसे न देख सकता है, न रोक सकता है। लिखावट पढ़ना पत्र में बने मॉडलों से होता है और ऑफ़लाइन चलता है।</string>
+    <string name="book_settings_note">लेआउट, रंग या दिशा बदलने पर हर पन्ना फिर से प्रोसेस होता है।</string>
+    <plurals name="book_failed">
+        <item quantity="one">%d फ़ोटो प्रोसेस नहीं हो सकी। उसके पन्ने से फिर फ़ोटो लें, या उसे दोबारा जोड़ें।</item>
+        <item quantity="other">%d फ़ोटो प्रोसेस नहीं हो सकीं। फिर से फ़ोटो लें, या उन्हें दोबारा जोड़ें।</item>
+    </plurals>
+    <string name="flag_no_page">पन्ने के किनारे नहीं मिले; पूरी फ़ोटो इस्तेमाल हुई</string>
+    <string name="flag_size">बाकी पन्नों से अलग नाप</string>
+    <string name="flatten_curve_body">किताब के बीच की ओर मुड़ती लाइनें सीधी करता है</string>
+    <string name="edit_chapter">अध्याय बदलें</string>
+    <string name="chapter_name">अध्याय का नाम (ख़ाली = हटाएँ)</string>
+    <string name="delete_page_body">पन्ना और उसकी फ़ोटो किताब से हट जाएँगे।</string>
+    <string name="zip_of_pages">ZIP</string>
+    <string name="capture_failed">फ़ोटो नहीं ली जा सकी। फिर से कोशिश करें।</string>
+    <string name="torch">टॉर्च</string>
+    <string name="capture_single">पन्ने की फ़ोटो लेने के लिए बटन दबाएँ</string>
+    <string name="capture_manual">हर पन्ने के लिए बटन दबाएँ</string>
+    <string name="last_photo">पिछली फ़ोटो</string>
+    <string name="take_photo">फ़ोटो लें</string>
 </resources>

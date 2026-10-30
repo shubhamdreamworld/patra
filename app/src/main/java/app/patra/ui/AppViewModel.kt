@@ -120,6 +120,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val vaultOpen: StateFlow<Boolean> = vault.open
     private val _vaultDocs = MutableStateFlow<List<Doc>>(emptyList())
     val vaultDocs: StateFlow<List<Doc>> = _vaultDocs
+    /** True once an unlock found that Android had deleted the vault's Keystore key (see Vault.keyLost). */
+    val vaultKeyLost = MutableStateFlow(false)
+
+    fun vaultKeyLost() {
+        vaultKeyLost.value = true
+        say(R.string.vault_key_lost)
+    }
+
+    /** Wipes the unreadable vault so a fresh one can be used (the owner confirmed in the UI). */
+    fun resetVault() = viewModelScope.launch {
+        withContext(Dispatchers.IO) { vault.reset() }
+        vaultKeyLost.value = false
+        _vaultDocs.value = emptyList()
+        say(R.string.vault_reset_done)
+    }
 
     /** Page progress of text reading, per document id. */
     val ocrProgress: StateFlow<Map<String, Pair<Int, Int>>> =
