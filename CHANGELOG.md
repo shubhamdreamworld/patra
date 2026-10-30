@@ -4,6 +4,8 @@ All notable changes to Patra. Dates are DD/MM/YYYY.
 
 ## 1.0.1 (versionCode 2) — 30/10/2026
 
+**This version is signed with a new key: uninstall the previous version before installing (your data is not kept).**
+
 ### Fixed
 - **Hindi screens are complete.** 40 strings that silently fell back to English (compressing,
   page import, password show/hide, scanner-unavailable, signature, chapter editing, book-page

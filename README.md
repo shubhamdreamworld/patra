@@ -57,7 +57,9 @@ JAVA_HOME=/d/tools/jdk17 ./gradlew :app:connectedDebugAndroidTest   # on-phone t
 ```
 
 The release key is `keystore/patra-release.jks` with its passwords in `keystore.properties`
-(both git-ignored; backup in `C:\Users\shubh\Documents\Patra-signing-backup\`).
+(both git-ignored, kept only on the owner's PC; back them up off the PC). The key was created
+anew on 30/10/2026 for 1.0.1: the earlier key was on another machine and is no longer used.
+**This version is signed with a new key: uninstall the previous version before installing (your data is not kept).**
 
 ## Libraries and licences
 
