@@ -89,3 +89,7 @@ app/src/main/java/app/patra/
   ui/     Compose screens (Home, Document, Pages, Text, Signature, Settings) + AppViewModel
 docs/BOOK_MODE.md   the next big feature (book scanning), specification
 ```
+
+## Licence
+
+Meera Ventures' own code is under the MIT License (see LICENSE). Libraries it uses keep their own licences.
