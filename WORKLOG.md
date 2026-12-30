@@ -1,6 +1,6 @@
 # Patra — work log (handoff notes)
 
-Last updated: 2026-10-30 (1.0.1: Hindi parity, vault key-loss path). Written so another agent or Claude account can continue.
+Last updated: 2026-10-30 (1.0.1: Hindi parity, vault key-loss path). Written so someone else can continue.
 Read this file first, then `README.md` and `docs/BOOK_MODE.md`.
 
 ## What Patra is
@@ -19,8 +19,9 @@ The owner's priorities (shared with Dhaal):
 
 ## Ground rules (owner's standing instructions)
 
-- **Never `git push`, never run `gh`, no remote.** Commit locally in logical steps, messages
-  ending with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- **Never `git push`, never run `gh`, no remote.** Commit locally in logical steps.
+  (31 Dec 2026: the owner now has it on GitHub, public, and lets it be pushed from the 16 GB PC.)
+- **Only the owner is credited:** no co-author lines in commits (owner, 31 Dec 2026).
 - **Never commit the signing key.** `keystore/` and `keystore.properties` are git-ignored
   (checked with `git check-ignore`). Backup: `C:\Users\shubh\Documents\Patra-signing-backup\`.
   Never print the password.
